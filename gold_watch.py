@@ -96,16 +96,25 @@ def fred(sid):
     return s.dropna()
 
 
-def spdr():
-    r = get("https://api.spdrgoldshares.com/api/v1/historical-archive?product=gld&exchange=NYSE&lang=en")
-    df = pd.read_excel(io.BytesIO(r.content), sheet_name="US GLD Historical Archive")
+def _spdr_archivo(prod):
+    r = get(f"https://api.spdrgoldshares.com/api/v1/historical-archive?product={prod}&exchange=NYSE&lang=en")
+    df = pd.read_excel(io.BytesIO(r.content), sheet_name=f"US {prod.upper()} Historical Archive")
     df["date"] = pd.to_datetime(df["Date"], format="%d-%b-%Y", errors="coerce")
-    df = df.dropna(subset=["date"]).set_index("date").sort_index()
+    return df.dropna(subset=["date"]).set_index("date").sort_index()
+
+
+def spdr():
+    """GLD (precio, onzas por participación, toneladas) + toneladas de GLDM (desde 2018)."""
+    df = _spdr_archivo("gld")
     out = pd.DataFrame({
         "gld": pd.to_numeric(df["Closing Price"], errors="coerce"),
         "oz_sh": pd.to_numeric(df["Ounces of Gold per Share"], errors="coerce"),
-        "ton": pd.to_numeric(df["Tonnes of Gold"], errors="coerce"),
+        "ton_gld": pd.to_numeric(df["Tonnes of Gold"], errors="coerce"),
     })
+    m = _spdr_archivo("gldm")
+    ton_gldm = pd.to_numeric(m["Tonnes of Gold"], errors="coerce")
+    out["ton_gldm"] = ton_gldm.reindex(out.index).ffill().fillna(0.0)   # antes de 2018 no existía
+    out["ton"] = out.ton_gld + out.ton_gldm
     out["oro"] = out.gld / out.oz_sh          # oro implícito en USD/oz
     return out
 
@@ -235,7 +244,7 @@ def backtest(pos, ret, cash):
 
 
 # ───────────────────────── salida ─────────────────────────
-VERSION = "1.1"
+VERSION = "1.2"
 
 # Marca SoyRGB: negro + naranja→rojo. Datos: verde a favor / rojo en contra (validado CVD) + forma (▲▼●).
 BG, PANEL, LINEA = "#0D0D0F", "#16161A", "#2A2A30"
@@ -332,7 +341,7 @@ def es(v, nd=1, signo=False):
 
 
 ETIQ = {"tendencia": "Tendencia (40 s)", "dolar": "Dólar amplio (13 s)", "tipo_real": "Tipo real 10a (13 s)",
-        "posicion": "Posicionamiento (COT)", "flujos_etf": "Flujos ETF (GLD, 13 s)", "bancos_c": "Bancos centrales (FMI)"}
+        "posicion": "Posicionamiento (COT)", "flujos_etf": "Flujos ETF (GLD + GLDM, 13 s)", "bancos_c": "Bancos centrales (FMI)"}
 
 AYUDA = {
     "puntuacion": "Media de los 6 componentes, de −1 a +1. Por encima de 0, viento a favor; por debajo, en contra. "
@@ -344,7 +353,7 @@ AYUDA = {
                  "2 años el oro ha reaccionado de verdad al tipo real (t de la beta por debajo de −2). Desde 2022 casi nunca.",
     "posicion": "Posición neta de los fondos (managed money) en el COT de la CFTC, en % del interés abierto. "
                 "z-score de 3 años: por encima de +1,5 está saturado (en contra); por debajo de −1,5, limpio (a favor).",
-    "flujos_etf": "Toneladas de oro en el ETF GLD (SPDR) en 13 semanas, con 1 semana de retraso. Entradas, a favor; salidas, en contra.",
+    "flujos_etf": "Toneladas de oro en los ETFs GLD y GLDM de SPDR (GLDM desde 2018), cambio en 13 semanas con 1 semana de retraso. Entradas, a favor; salidas, en contra. No es el total mundial de ETFs, que solo publica el WGC.",
     "bancos_c": "Compras de oro declaradas al FMI por los bancos centrales (2 meses de retraso). Suma de 6 meses frente a "
                 "su media de 5 años. Ojo: desde 2022 solo se declara un tercio de lo que estima el WGC.",
     "regimen": "Regresión de 104 semanas: rentabilidad semanal del oro frente a cambios del tipo real y del dólar. "
@@ -373,7 +382,7 @@ def lectura_txt(c, d):
         "dolar": f"{es(d.dolar_13s_pct, 1, True)}%",
         "tipo_real": f"{es(d.tipo_real_13s_pp, 2, True)} pp · t beta {es(d.t_beta_real_bt)}" + ("" if d.t_beta_real_bt < -2 else " (no cuenta)"),
         "posicion": f"z {es(d.z_cot, 2, True)} · neto {es(d.mm_pct_oi, 0)}% del interés abierto",
-        "flujos_etf": f"{es(d.gld_ton_13s, 0, True)} t · {es(d.gld_toneladas, 0)} t en GLD",
+        "flujos_etf": f"{es(d.gld_ton_13s, 0, True)} t · {es(d.gld_toneladas, 0)} t en GLD + GLDM",
         "bancos_c": f"{es(d.bc_declarado_6m_t, 0, True)} t declaradas en 6 meses",
     }[c]
 
@@ -455,7 +464,7 @@ footer img{{width:26px;height:26px}}
 <table><tr><th>Estrategia</th><th>Rent./año</th><th>Caída máx.</th><th>Sharpe</th><th>Operaciones</th><th>Acierto</th><th>Ganancia/pérdida</th></tr>{bt_rows}</table>
 <h2>Crecimiento de 1 USD {info('g_backtest')}</h2><img class="g" src="backtest.png" alt="Backtest">
 <p class="nota">Lo que hay que saber: la puntuación no predice la rentabilidad del oro (correlación con la rentabilidad a 1, 4 y 12 semanas ≈ 0; Sharpe indistinguible de señales aleatorias con la misma exposición). Sirve como contexto y para recortar caídas, a cambio de algo de rentabilidad. Reglas fijadas antes de ver resultados; código abierto.</p>
-<p class="nota">Fuentes: SPDR Gold Trust, FRED (DFII10, DTWEXBGS, CPIAUCSL, DTB3), CFTC COT desagregado (088691), FMI (reservas de oro declaradas). Último dato de precio: {fecha_dato}. Estado de descarga: {fuentes}. Datos: <a href="gold_watch.json">gold_watch.json</a> · <a href="historico.csv">historico.csv</a></p>
+<p class="nota">Fuentes: SPDR (GLD y GLDM), FRED (DFII10, DTWEXBGS, CPIAUCSL, DTB3), CFTC COT desagregado (088691), FMI (reservas de oro declaradas). Último dato de precio: {fecha_dato}. Estado de descarga: {fuentes}. Datos: <a href="gold_watch.json">gold_watch.json</a> · <a href="historico.csv">historico.csv</a></p>
 <footer><img src="logo.png" alt=""><span class="nota">Gold Watch v{VERSION} · Rafa González Bautista · @rafauskiv · soyrgb.com · No es asesoramiento financiero.</span></footer>
 </div></body></html>"""
     (DOCS / "index.html").write_text(page, encoding="utf-8")

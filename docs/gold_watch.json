@@ -1,7 +1,7 @@
 {
-  "version": "1.1",
+  "version": "1.2",
   "semana": "2026-12-11",
-  "generado": "2026-12-14T22:19:05+00:00",
+  "generado": "2026-12-14T22:54:00+00:00",
   "puntuacion": -0.333,
   "componentes": {
     "tendencia": -1,
@@ -21,8 +21,8 @@
     "t_beta_real_bt": -0.3413,
     "z_cot": -0.1701,
     "mm_pct_oi": 28.0408,
-    "gld_toneladas": 1034.43,
-    "gld_ton_13s": -17.63,
+    "gld_toneladas": 1274.12,
+    "gld_ton_13s": -4.1,
     "bc_declarado_6m_t": 353.5053,
     "regimen_r2": 0.1637,
     "regimen_t_real": -0.3206,
@@ -41,14 +41,14 @@
       "ganancia_perdida": null
     },
     "Gold Watch (puntuación > 0)": {
-      "cagr_pct": 6.4,
-      "vol_pct": 12.0,
-      "sharpe": 0.45,
+      "cagr_pct": 6.5,
+      "vol_pct": 12.1,
+      "sharpe": 0.46,
       "max_dd_pct": -28.9,
       "tiempo_invertido_pct": 56,
-      "operaciones": 49,
-      "acierto_pct": 45,
-      "ganancia_perdida": 3.36
+      "operaciones": 48,
+      "acierto_pct": 44,
+      "ganancia_perdida": 3.71
     },
     "Solo tendencia (40 s)": {
       "cagr_pct": 6.9,

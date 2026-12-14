@@ -1,4 +1,4 @@
-# Gold Watch · panel de fase del oro · v1.1
+# Gold Watch · panel de fase del oro · v1.2
 
 Panel automático y de código abierto que lee la **fase del oro** con 6 componentes. Es **contexto, no señal de entrada**.
 
@@ -10,12 +10,12 @@ Cada sábado, GitHub Actions descarga los datos, aplica las reglas validadas en 
 | Dólar amplio | FRED DTWEXBGS | baja = a favor, sube = en contra (13 s, 1 s de retraso) |
 | Tipo real 10a | FRED DFII10 | solo cuenta si su beta móvil de 104 s es significativa (t < −2) |
 | Posicionamiento | CFTC COT 088691 | z-score de 156 s del neto de managed money: > 1,5 en contra; < −1,5 a favor |
-| Flujos ETF | SPDR (toneladas de GLD) | entradas o salidas en 13 s (1 s de retraso) |
+| Flujos ETF | SPDR (toneladas de GLD + GLDM) | entradas o salidas en 13 s (1 s de retraso) |
 | Bancos centrales | FMI (reservas declaradas) | compras de 6 meses frente a su media de 5 años (2 meses de retraso) |
 
 Además, el panel muestra el **régimen** (qué explica hoy el oro: R² y t del tipo real y del dólar) y la **brecha** frente al modelo macro de 2006-2021.
 
-**Backtest (2009-2026, semanal sobre GLD, con costes):** Gold Watch 6,4% al año, caída máxima −28,9%, 49 operaciones, 45% de acierto, ganancia/pérdida 3,4. Comprar y mantener: 7,6% al año y −44,7%. La puntuación **no predice** la rentabilidad. Sirve para leer el contexto y recortar caídas.
+**Backtest (2009-2026, semanal sobre GLD, con costes):** Gold Watch 6,5% al año, caída máxima −28,9%, 48 operaciones, 44% de acierto, ganancia/pérdida 3,7. Comprar y mantener: 7,6% al año y −44,7%. La puntuación **no predice** la rentabilidad. Sirve para leer el contexto y recortar caídas.
 
 ## Puesta en marcha (una sola vez)
 1. Repositorio: `rafargb-tech/gold-wacht` (público).

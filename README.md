@@ -1,4 +1,4 @@
-# Gold Watch · panel de fase del oro
+# Gold Watch · panel de fase del oro · v1.1
 
 Panel automático y de código abierto que lee la **fase del oro** con 6 componentes. Es **contexto, no señal de entrada**.
 

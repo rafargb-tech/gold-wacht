@@ -48,7 +48,7 @@ CACHE.mkdir(exist_ok=True)
 START = "2004-01-01"
 OZ_T = 32150.7466
 COSTE = 0.0005
-UA = {"User-Agent": "GoldWatch/1.0 (+https://github.com)"}
+UA = {"User-Agent": "GoldWatch (+https://github.com/rafargb-tech/gold-wacht)"}
 
 # Modelo fijo de la brecha: log(oro/IPC) = A + B·tipo real + C·log(dólar amplio), 2006-2021
 A, B_REAL, C_USD = 4.760549, -0.248822, -0.637704
@@ -235,60 +235,93 @@ def backtest(pos, ret, cash):
 
 
 # ───────────────────────── salida ─────────────────────────
-INK, INK2, AZ, NAR, GRIS = "#191919", "#666666", "#257de0", "#e0662a", "#9a9a9a"
+VERSION = "1.1"
+
+# Marca SoyRGB: negro + naranja→rojo. Datos: verde a favor / rojo en contra (validado CVD) + forma (▲▼●).
+BG, PANEL, LINEA = "#0D0D0F", "#16161A", "#2A2A30"
+TXT, SUB = "#EDEDED", "#9A9AA3"
+NARANJA, ROJO = "#EF7E49", "#D31E21"
+FAVOR, CONTRA, NEUTRO = "#2FB383", "#E04440", "#8A8A92"
+
+from matplotlib import font_manager as _fm  # noqa: E402
+for _f in (BASE / "fonts").glob("*.ttf"):
+    _fm.fontManager.addfont(str(_f))
+plt.rcParams.update({
+    "font.family": ["Inter", "DejaVu Sans"], "figure.facecolor": BG, "axes.facecolor": BG,
+    "savefig.facecolor": BG, "text.color": TXT, "axes.labelcolor": SUB, "xtick.color": SUB, "ytick.color": SUB,
+    "axes.edgecolor": LINEA, "font.size": 10,
+})
 
 
-def estilo(ax, titulo):
-    ax.set_title(titulo, loc="left", fontsize=10.5, color=INK)
-    ax.grid(axis="y", color="#e6e6e6", lw=0.8)
+def estilo(ax, titulo=None):
+    if titulo:
+        ax.set_title(titulo, loc="left", fontsize=11, color=TXT, fontfamily=["Space Grotesk", "Inter"])
+    ax.grid(axis="y", color=LINEA, lw=0.8)
     for sp_ in ("top", "right"):
         ax.spines[sp_].set_visible(False)
     for sp_ in ("left", "bottom"):
-        ax.spines[sp_].set_color("#bbbbbb")
-    ax.tick_params(colors=INK2, labelsize=8.5)
+        ax.spines[sp_].set_color(LINEA)
+    ax.tick_params(colors=SUB, labelsize=9)
+
+
+def _cols(v):
+    return np.where(v > 0, FAVOR, np.where(v < 0, CONTRA, NEUTRO))
 
 
 def graficos(s, det, eqs):
     h = s.dropna(subset=["puntuacion"]).loc["2016":]
     d = det.loc[h.index]
-    fig, axes = plt.subplots(2, 1, figsize=(10, 7), sharex=True, gridspec_kw={"height_ratios": [1.6, 1]})
+    fig, axes = plt.subplots(2, 1, figsize=(10, 6.6), sharex=True, gridspec_kw={"height_ratios": [1.6, 1]})
     ax = axes[0]
-    ax.plot(d.index, d.oro, color=INK2, lw=1.2)
-    col = np.where(h.puntuacion > 0, AZ, np.where(h.puntuacion < 0, NAR, GRIS))
-    ax.scatter(d.index, d.oro, c=col, s=9, zorder=3)
+    ax.plot(d.index, d.oro, color="#55555C", lw=1.1, zorder=1)
+    for cond, mk, c in [(h.puntuacion > 0, "^", FAVOR), (h.puntuacion < 0, "v", CONTRA), (h.puntuacion == 0, "o", NEUTRO)]:
+        ax.scatter(d.index[cond], d.oro[cond], marker=mk, s=16, color=c, edgecolor=BG, lw=0.4, zorder=3)
     ax.set_yscale("log")
-    estilo(ax, "Oro (USD/oz, escala log), coloreado por la lectura: azul a favor · naranja en contra · gris neutral")
+    ax.yaxis.set_major_locator(matplotlib.ticker.FixedLocator([1000, 1500, 2000, 3000, 4000, 5000, 7000]))
+    ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:,.0f}".replace(",", ".")))
+    ax.yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+    estilo(ax)
+    ax.text(0.01, 0.95, "Oro (USD/oz, escala log)", transform=ax.transAxes, color=SUB, fontsize=9, va="top")
     ax = axes[1]
-    ax.bar(h.index, h.puntuacion, width=6, color=col)
-    ax.axhline(0, color=INK2, lw=0.8)
+    ax.bar(h.index, h.puntuacion, width=6, color=_cols(h.puntuacion))
+    ax.axhline(0, color=SUB, lw=0.8)
     ax.set_ylim(-1.05, 1.05)
-    estilo(ax, "Puntuación Gold Watch (media de 6 componentes, de −1 a +1)")
+    estilo(ax)
+    ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: es(v, 1)))
+    ax.text(0.01, 0.97, "Puntuación (−1 a +1)", transform=ax.transAxes, color=SUB, fontsize=9, va="top")
     fig.tight_layout()
-    fig.savefig(DOCS / "lectura.png", dpi=130)
+    fig.savefig(DOCS / "lectura.png", dpi=140)
     plt.close(fig)
 
-    fig, axes = plt.subplots(2, 1, figsize=(10, 6.5), sharex=True)
+    fig, axes = plt.subplots(2, 1, figsize=(10, 6.2), sharex=True)
     r = det.loc["2008":]
-    axes[0].plot(r.index, r.regimen_r2, color=AZ, lw=1.6)
+    axes[0].plot(r.index, r.regimen_r2, color=NARANJA, lw=1.8)
     axes[0].set_ylim(0, 1)
-    estilo(axes[0], "Régimen: R² del oro frente a tipo real + dólar (104 semanas)")
-    axes[1].plot(r.index, r.brecha_pct, color=AZ, lw=1.6)
-    axes[1].axhline(0, color=INK2, lw=0.8)
-    estilo(axes[1], "Brecha frente al modelo 2006-2021 (%): demanda que la macro no explica")
-    for a in axes:
-        a.axvline(pd.Timestamp("2022-03-01"), color=INK2, lw=1, ls="--")
+    axes[1].plot(r.index, r.brecha_pct, color=NARANJA, lw=1.8)
+    axes[1].axhline(0, color=SUB, lw=0.8)
+    for a, t in zip(axes, ["R² del régimen (0 a 1)", "Brecha frente al modelo (%)"]):
+        estilo(a)
+        a.axvline(pd.Timestamp("2022-03-01"), color=SUB, lw=1, ls="--")
+        a.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: es(v, 1 if v < 2 else 0)))
+        a.text(0.01, 0.95, t, transform=a.transAxes, color=SUB, fontsize=9, va="top")
+    axes[0].annotate("mar-2022", (pd.Timestamp("2022-03-01"), 0.92), xytext=(5, 0), textcoords="offset points",
+                     color=SUB, fontsize=8.5)
     fig.tight_layout()
-    fig.savefig(DOCS / "regimen.png", dpi=130)
+    fig.savefig(DOCS / "regimen.png", dpi=140)
     plt.close(fig)
 
     fig, ax = plt.subplots(figsize=(10, 4.2))
     for k, (eq, c) in eqs.items():
-        ax.plot(eq.index, eq.values, color=c, lw=1.7)
-        ax.annotate(k, (eq.index[-1], eq.iloc[-1]), xytext=(5, 0), textcoords="offset points", fontsize=8.5, color=INK, va="center")
+        ax.plot(eq.index, eq.values, color=c, lw=1.9)
+        ax.annotate(k, (eq.index[-1], eq.iloc[-1]), xytext=(6, 0), textcoords="offset points", fontsize=9,
+                    color=TXT, va="center")
     ax.set_yscale("log")
-    estilo(ax, "Backtest: crecimiento de 1 USD con costes y efectivo remunerado (escala log)")
-    fig.tight_layout(rect=(0, 0, 0.82, 1))
-    fig.savefig(DOCS / "backtest.png", dpi=130)
+    ax.yaxis.set_major_locator(matplotlib.ticker.FixedLocator([0.75, 1, 1.5, 2, 3, 4, 6]))
+    ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: es(v, 2 if v < 1 else 1)))
+    ax.yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+    estilo(ax)
+    fig.tight_layout(rect=(0, 0, 0.8, 1))
+    fig.savefig(DOCS / "backtest.png", dpi=140)
     plt.close(fig)
 
 
@@ -300,6 +333,38 @@ def es(v, nd=1, signo=False):
 
 ETIQ = {"tendencia": "Tendencia (40 s)", "dolar": "Dólar amplio (13 s)", "tipo_real": "Tipo real 10a (13 s)",
         "posicion": "Posicionamiento (COT)", "flujos_etf": "Flujos ETF (GLD, 13 s)", "bancos_c": "Bancos centrales (FMI)"}
+
+AYUDA = {
+    "puntuacion": "Media de los 6 componentes, de −1 a +1. Por encima de 0, viento a favor; por debajo, en contra. "
+                  "Es contexto: el backtest muestra que no predice la rentabilidad del oro.",
+    "tendencia": "Precio de GLD frente a su media de 40 semanas (≈200 sesiones). Por encima, a favor; por debajo, en contra.",
+    "dolar": "Dólar amplio de la Fed (FRED DTWEXBGS), cambio en 13 semanas con 1 semana de retraso de publicación. "
+             "Si el dólar baja, a favor; si sube, en contra.",
+    "tipo_real": "Tipo real a 10 años (bonos TIPS, FRED DFII10), cambio en 13 semanas. Solo cuenta si en los últimos "
+                 "2 años el oro ha reaccionado de verdad al tipo real (t de la beta por debajo de −2). Desde 2022 casi nunca.",
+    "posicion": "Posición neta de los fondos (managed money) en el COT de la CFTC, en % del interés abierto. "
+                "z-score de 3 años: por encima de +1,5 está saturado (en contra); por debajo de −1,5, limpio (a favor).",
+    "flujos_etf": "Toneladas de oro en el ETF GLD (SPDR) en 13 semanas, con 1 semana de retraso. Entradas, a favor; salidas, en contra.",
+    "bancos_c": "Compras de oro declaradas al FMI por los bancos centrales (2 meses de retraso). Suma de 6 meses frente a "
+                "su media de 5 años. Ojo: desde 2022 solo se declara un tercio de lo que estima el WGC.",
+    "regimen": "Regresión de 104 semanas: rentabilidad semanal del oro frente a cambios del tipo real y del dólar. "
+               "R² = cuánto explican juntos (0 a 1). t = fuerza de cada efecto; por debajo de −2 es significativo.",
+    "brecha": "Cuánto se separa el oro (deflactado por IPC) de lo que justificarían tipo real y dólar según el modelo "
+              "2006-2021. Desde 2022 la explica sobre todo la compra de bancos centrales. No es una señal de 'caro'.",
+    "g_lectura": "Arriba: precio semanal del oro; cada punto lleva el color y la forma de la lectura de esa semana "
+                 "(▲ verde a favor, ▼ rojo en contra, ● gris neutral). Abajo: la puntuación semana a semana.",
+    "g_regimen": "Arriba: R² móvil del régimen (cuánto explican tipo real y dólar). Abajo: brecha frente al modelo. "
+                 "La línea discontinua marca marzo de 2022, cuando se rompe la relación clásica.",
+    "g_backtest": "Qué habría pasado con 1 USD desde 2009 siguiendo cada regla: invertido en GLD cuando la regla está a "
+                  "favor y en letras del Tesoro si no. Incluye 5 pb de coste por cada cambio. Escala logarítmica.",
+    "t_backtest": "Rent./año: rentabilidad anual compuesta. Caída máx.: peor caída desde máximos. Sharpe: rentabilidad "
+                  "extra por unidad de riesgo. Acierto: % de operaciones ganadoras. Ganancia/pérdida: ganancia media "
+                  "frente a pérdida media.",
+}
+
+
+def info(clave):
+    return f'<span class="i" tabindex="0" aria-label="{AYUDA[clave]}">i<span class="tip">{AYUDA[clave]}</span></span>'
 
 
 def lectura_txt(c, d):
@@ -315,8 +380,8 @@ def lectura_txt(c, d):
 
 def viento(v):
     if pd.isna(v):
-        return "sin dato", GRIS
-    return ("▲ a favor", AZ) if v > 0 else ("▼ en contra", NAR) if v < 0 else ("· neutral", GRIS)
+        return "sin dato", NEUTRO
+    return ("▲ a favor", FAVOR) if v > 0 else ("▼ en contra", CONTRA) if v < 0 else ("● neutral", NEUTRO)
 
 
 def html(s, det, bt, estado_fuentes, fecha_dato):
@@ -326,40 +391,73 @@ def html(s, det, bt, estado_fuentes, fecha_dato):
     filas = ""
     for c in ETIQ:
         t, col = viento(u[c])
-        filas += f"<tr><td>{ETIQ[c]}</td><td>{lectura_txt(c, d)}</td><td style='color:{col}'>{t}</td></tr>"
+        filas += (f"<tr><td>{ETIQ[c]} {info(c)}</td><td class='num'>{lectura_txt(c, d)}</td>"
+                  f"<td style='color:{col}'>{t}</td></tr>")
     reg_txt = "manda el tipo real" if d.regimen_t_real < -2 else "el tipo real no explica el oro"
     bt_rows = "".join(
-        f"<tr><td>{k}</td><td>{es(v['cagr_pct'])}%</td><td>{es(v['max_dd_pct'])}%</td><td>{es(v['sharpe'], 2)}</td>"
-        f"<td>{v['operaciones']}</td><td>{'' if v['acierto_pct'] is None else str(v['acierto_pct']) + '%'}</td>"
-        f"<td>{'' if v['ganancia_perdida'] is None else es(v['ganancia_perdida'], 2)}</td></tr>" for k, v in bt.items())
+        f"<tr><td>{k}</td><td class='num'>{es(v['cagr_pct'])}%</td><td class='num'>{es(v['max_dd_pct'])}%</td>"
+        f"<td class='num'>{es(v['sharpe'], 2)}</td><td class='num'>{v['operaciones']}</td>"
+        f"<td class='num'>{'' if v['acierto_pct'] is None or v['operaciones'] < 2 else str(v['acierto_pct']) + '%'}</td>"
+        f"<td class='num'>{'' if v['ganancia_perdida'] is None else es(v['ganancia_perdida'], 2)}</td></tr>"
+        for k, v in bt.items())
     fuentes = " · ".join(f"{k}: {v}" for k, v in estado_fuentes.items())
     gen = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     page = f"""<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Gold Watch · fase del oro</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gold Watch · fase del oro · SoyRGB</title><link rel="icon" href="favicon.png">
+<meta property="og:title" content="Gold Watch · fase del oro"><meta property="og:image" content="lectura.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
-body{{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;color:{INK};max-width:980px;margin:32px auto;padding:0 18px;line-height:1.45}}
-h1{{font-size:26px;margin:0}} .sub{{color:{INK2};margin:4px 0 22px}}
-.hero{{display:flex;gap:28px;align-items:baseline;flex-wrap:wrap;margin:10px 0 22px}}
-.big{{font-size:44px;font-weight:600}} table{{border-collapse:collapse;width:100%;margin:8px 0 22px;font-size:14.5px}}
-td,th{{border-bottom:1px solid #e6e6e6;padding:8px 6px;text-align:left}} th{{color:{INK2};font-weight:500}}
-img{{width:100%;margin:6px 0 18px}} .nota{{color:{INK2};font-size:13px}} h2{{font-size:18px;margin-top:28px}}
-</style></head><body>
-<h1>Gold Watch</h1><div class="sub">Panel de fase del oro · contexto, no señal de entrada · semana al {u.name.date()} · generado {gen}</div>
-<div class="hero"><div><div class="nota">Puntuación (6 componentes)</div><div class="big" style="color:{pc}">{es(u.puntuacion, 2, True)}</div></div>
-<div><div class="nota">Lectura</div><div class="big" style="color:{pc};font-size:28px">{pv}</div></div>
-<div><div class="nota">Oro</div><div class="big" style="font-size:28px">{es(d.oro, 0)} $/oz</div></div></div>
+:root{{--bg:{BG};--panel:{PANEL};--linea:{LINEA};--txt:{TXT};--sub:{SUB};--nar:{NARANJA};--rojo:{ROJO}}}
+*{{box-sizing:border-box}} body{{margin:0;background:var(--bg);color:var(--txt);font-family:Inter,system-ui,sans-serif;line-height:1.5}}
+.franja{{height:4px;background:linear-gradient(90deg,var(--nar),var(--rojo))}}
+.wrap{{max-width:1000px;margin:0 auto;padding:26px 20px 40px}}
+header{{display:flex;align-items:center;gap:14px;flex-wrap:wrap}} header img{{width:46px;height:46px}}
+h1{{font-family:'Space Grotesk',Inter,sans-serif;font-size:28px;margin:0;letter-spacing:-.3px}}
+.ver{{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--nar);border:1px solid var(--nar);border-radius:999px;padding:1px 9px}}
+.sub{{color:var(--sub);font-size:13.5px;margin:6px 0 22px}}
+.hero{{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-bottom:20px}}
+.card{{background:var(--panel);border:1px solid var(--linea);border-radius:12px;padding:14px 16px}}
+.lbl{{color:var(--sub);font-size:12.5px;display:flex;align-items:center;gap:6px}}
+.big{{font-family:'JetBrains Mono',monospace;font-size:40px;font-weight:600;line-height:1.15}}
+.mid{{font-family:'Space Grotesk',Inter,sans-serif;font-size:26px;font-weight:700;line-height:1.3}}
+h2{{font-family:'Space Grotesk',Inter,sans-serif;font-size:19px;margin:30px 0 8px;display:flex;align-items:center;gap:8px}}
+table{{border-collapse:collapse;width:100%;font-size:14.5px;background:var(--panel);border:1px solid var(--linea);border-radius:12px;overflow:visible}}
+td,th{{border-bottom:1px solid var(--linea);padding:9px 12px;text-align:left}} tr:last-child td{{border-bottom:0}}
+th{{color:var(--sub);font-weight:500;font-size:12.5px}} .num{{font-family:'JetBrains Mono',monospace;font-size:13.5px}}
+img.g{{width:100%;border:1px solid var(--linea);border-radius:12px;margin:4px 0 6px}}
+.nota{{color:var(--sub);font-size:12.5px}} a{{color:var(--nar)}}
+.i{{position:relative;display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;
+  border:1px solid var(--sub);color:var(--sub);font:600 11px/1 'Space Grotesk',sans-serif;cursor:help;flex:none;vertical-align:middle}}
+.i:hover,.i:focus{{border-color:var(--nar);color:var(--nar);outline:none}}
+.tip{{display:none;position:absolute;z-index:10;left:50%;top:24px;transform:translateX(-50%);width:300px;max-width:80vw;
+  background:#222228;color:var(--txt);border:1px solid var(--linea);border-left:3px solid var(--nar);border-radius:8px;
+  padding:10px 12px;font:400 12.8px/1.45 Inter,sans-serif;text-align:left;box-shadow:0 8px 24px rgba(0,0,0,.5)}}
+.i:hover .tip,.i:focus .tip{{display:block}}
+footer{{margin-top:30px;padding-top:14px;border-top:1px solid var(--linea);display:flex;gap:12px;align-items:center;flex-wrap:wrap}}
+footer img{{width:26px;height:26px}}
+</style></head><body><div class="franja"></div><div class="wrap">
+<header><img src="logo.png" alt="SoyRGB"><h1>Gold Watch</h1><span class="ver">v{VERSION}</span></header>
+<div class="sub">Panel de fase del oro · contexto, no señal de entrada · semana al {u.name.date()} · actualizado {gen}</div>
+<div class="hero">
+<div class="card"><div class="lbl">Puntuación (6 componentes) {info('puntuacion')}</div><div class="big" style="color:{pc}">{es(u.puntuacion, 2, True)}</div></div>
+<div class="card"><div class="lbl">Lectura</div><div class="mid" style="color:{pc}">{pv}</div></div>
+<div class="card"><div class="lbl">Oro</div><div class="mid" style="font-family:'JetBrains Mono',monospace">{es(d.oro, 0)} $/oz</div></div>
+</div>
 <table><tr><th>Componente</th><th>Dato</th><th>Viento</th></tr>{filas}</table>
 <h2>Régimen y brecha</h2>
-<table><tr><td>Régimen (104 semanas)</td><td>R² {es(d.regimen_r2, 2)} · t dólar {es(d.regimen_t_dolar)} · t tipo real {es(d.regimen_t_real)}</td><td>{reg_txt}</td></tr>
-<tr><td>Brecha frente al modelo 2006-2021</td><td>{es(d.brecha_pct, 0, True)}%</td><td>demanda que la macro no explica · no es señal de "caro"</td></tr></table>
-<img src="lectura.png" alt="Oro y puntuación Gold Watch"><img src="regimen.png" alt="Régimen y brecha">
-<h2>Backtest (desde 2009, semanal sobre GLD, coste 5 pb por cambio, efectivo a letras del Tesoro)</h2>
+<table><tr><td>Régimen (104 semanas) {info('regimen')}</td><td class="num">R² {es(d.regimen_r2, 2)} · t dólar {es(d.regimen_t_dolar)} · t tipo real {es(d.regimen_t_real)}</td><td>{reg_txt}</td></tr>
+<tr><td>Brecha frente al modelo 2006-2021 {info('brecha')}</td><td class="num">{es(d.brecha_pct, 0, True)}%</td><td>demanda que la macro no explica</td></tr></table>
+<h2>Oro y lectura semanal {info('g_lectura')}</h2><img class="g" src="lectura.png" alt="Oro y puntuación Gold Watch">
+<h2>Régimen y brecha en el tiempo {info('g_regimen')}</h2><img class="g" src="regimen.png" alt="Régimen y brecha">
+<h2>Backtest desde 2009 {info('t_backtest')}</h2>
 <table><tr><th>Estrategia</th><th>Rent./año</th><th>Caída máx.</th><th>Sharpe</th><th>Operaciones</th><th>Acierto</th><th>Ganancia/pérdida</th></tr>{bt_rows}</table>
-<img src="backtest.png" alt="Backtest">
+<h2>Crecimiento de 1 USD {info('g_backtest')}</h2><img class="g" src="backtest.png" alt="Backtest">
 <p class="nota">Lo que hay que saber: la puntuación no predice la rentabilidad del oro (correlación con la rentabilidad a 1, 4 y 12 semanas ≈ 0; Sharpe indistinguible de señales aleatorias con la misma exposición). Sirve como contexto y para recortar caídas, a cambio de algo de rentabilidad. Reglas fijadas antes de ver resultados; código abierto.</p>
 <p class="nota">Fuentes: SPDR Gold Trust, FRED (DFII10, DTWEXBGS, CPIAUCSL, DTB3), CFTC COT desagregado (088691), FMI (reservas de oro declaradas). Último dato de precio: {fecha_dato}. Estado de descarga: {fuentes}. Datos: <a href="gold_watch.json">gold_watch.json</a> · <a href="historico.csv">historico.csv</a></p>
-<p class="nota">Rafa González Bautista · @rafauskiv · Cazadores del Profit. No es asesoramiento financiero.</p>
-</body></html>"""
+<footer><img src="logo.png" alt=""><span class="nota">Gold Watch v{VERSION} · Rafa González Bautista · @rafauskiv · soyrgb.com · No es asesoramiento financiero.</span></footer>
+</div></body></html>"""
     (DOCS / "index.html").write_text(page, encoding="utf-8")
     return u, d
 
@@ -369,7 +467,7 @@ def discord(u, d):
     if not url:
         return
     lin = "\n".join(f"{ETIQ[c]}: {viento(u[c])[0]} ({lectura_txt(c, d)})" for c in ETIQ)
-    msg = (f"**Gold Watch · semana al {u.name.date()}**\nPuntuación: **{es(u.puntuacion, 2, True)}** ({viento(u.puntuacion)[0]})\n{lin}\n"
+    msg = (f"**Gold Watch v{VERSION} · semana al {u.name.date()}**\nPuntuación: **{es(u.puntuacion, 2, True)}** ({viento(u.puntuacion)[0]})\n{lin}\n"
            f"Régimen: R² {es(d.regimen_r2, 2)} · t dólar {es(d.regimen_t_dolar)} · t real {es(d.regimen_t_real)} · Brecha {es(d.brecha_pct, 0, True)}%\n"
            f"_Contexto, no señal de entrada._")
     try:
@@ -398,9 +496,9 @@ def main():
     cash = (w.tb / 100 / 52).shift(1).fillna(0).loc[ini:s.index[-1]]
     r_ = ret.loc[ini:]
     bt, eqs = {}, {}
-    for nombre, pos, c in [("Comprar y mantener", pd.Series(1.0, index=r_.index), GRIS),
-                           ("Gold Watch (puntuación > 0)", (s.puntuacion.loc[ini:] > 0).astype(float), AZ),
-                           ("Solo tendencia (40 s)", (s.tendencia.loc[ini:] > 0).astype(float), "#e5a23a")]:
+    for nombre, pos, c in [("Comprar y mantener", pd.Series(1.0, index=r_.index), NEUTRO),
+                           ("Gold Watch (puntuación > 0)", (s.puntuacion.loc[ini:] > 0).astype(float), NARANJA),
+                           ("Solo tendencia (40 s)", (s.tendencia.loc[ini:] > 0).astype(float), "#5B8DEF")]:
         bt[nombre], eq = backtest(pos, r_, cash)
         eqs[nombre] = (eq, c)
 
@@ -409,7 +507,7 @@ def main():
     # sin series en bruto de SPDR (sus condiciones prohíben redistribuirlas): solo derivados
     hist = det.drop(columns=["oro", "gld", "gld_toneladas"]).join(s.add_prefix("s_")).loc["2006":]
     hist.round(4).to_csv(DOCS / "historico.csv")
-    out = {"semana": str(u.name.date()), "generado": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    out = {"version": VERSION, "semana": str(u.name.date()), "generado": datetime.now(timezone.utc).isoformat(timespec="seconds"),
            "puntuacion": round(float(u.puntuacion), 3),
            "componentes": {c: (None if pd.isna(u[c]) else int(u[c])) for c in ETIQ},
            "detalle": {k: (None if pd.isna(v) else round(float(v), 4)) for k, v in d.items()},

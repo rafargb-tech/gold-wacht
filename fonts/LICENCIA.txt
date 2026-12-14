@@ -1,0 +1,2 @@
+Space Grotesk, Inter y JetBrains Mono: Google Fonts, licencia SIL Open Font License 1.1 (https://openfontlicense.org).
+Se incluyen para que los gráficos usen la tipografía de la marca en GitHub Actions.

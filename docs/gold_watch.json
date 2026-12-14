@@ -1,0 +1,72 @@
+{
+  "semana": "2026-12-11",
+  "generado": "2026-12-14T20:00:49+00:00",
+  "puntuacion": -0.333,
+  "componentes": {
+    "tendencia": -1,
+    "dolar": -1,
+    "tipo_real": 0,
+    "posicion": 0,
+    "flujos_etf": -1,
+    "bancos_c": 1
+  },
+  "detalle": {
+    "oro": 3720.3003,
+    "gld": 340.79,
+    "vs_media40_pct": -13.311,
+    "dolar_13s_pct": 5.5186,
+    "tipo_real": 2.8,
+    "tipo_real_13s_pp": 0.2,
+    "t_beta_real_bt": -0.3481,
+    "z_cot": -0.1701,
+    "mm_pct_oi": 28.0408,
+    "gld_toneladas": 1034.43,
+    "gld_ton_13s": -17.63,
+    "bc_declarado_6m_t": 353.5053,
+    "regimen_r2": 0.1607,
+    "regimen_t_real": -0.2903,
+    "regimen_t_dolar": -4.3671,
+    "brecha_pct": 310.8893
+  },
+  "backtest": {
+    "Comprar y mantener": {
+      "cagr_pct": 7.6,
+      "vol_pct": 16.0,
+      "sharpe": 0.45,
+      "max_dd_pct": -44.7,
+      "tiempo_invertido_pct": 100,
+      "operaciones": 1,
+      "acierto_pct": 100,
+      "ganancia_perdida": null
+    },
+    "Gold Watch (puntuación > 0)": {
+      "cagr_pct": 6.4,
+      "vol_pct": 12.0,
+      "sharpe": 0.45,
+      "max_dd_pct": -28.9,
+      "tiempo_invertido_pct": 56,
+      "operaciones": 49,
+      "acierto_pct": 45,
+      "ganancia_perdida": 3.36
+    },
+    "Solo tendencia (40 s)": {
+      "cagr_pct": 6.9,
+      "vol_pct": 12.8,
+      "sharpe": 0.47,
+      "max_dd_pct": -32.4,
+      "tiempo_invertido_pct": 63,
+      "operaciones": 32,
+      "acierto_pct": 22,
+      "ganancia_perdida": 14.69
+    }
+  },
+  "fuentes": {
+    "SPDR": "ok",
+    "DFII10": "ok",
+    "DTWEXBGS": "ok",
+    "CPIAUCSL": "ok",
+    "DTB3": "ok",
+    "CFTC": "ok",
+    "FMI": "ok"
+  }
+}

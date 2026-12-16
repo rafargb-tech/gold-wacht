@@ -1,8 +1,8 @@
-# Gold Watch · panel de fase del oro · v1.2
+# Gold Watch · panel de fase del oro · v1.3
 
 Panel automático y de código abierto que lee la **fase del oro** con 6 componentes. Es **contexto, no señal de entrada**.
 
-Cada sábado, GitHub Actions descarga los datos, aplica las reglas validadas en el backtest y publica la lectura en GitHub Pages. No hay que tocar nada a mano.
+Cada día hábil, tras el cierre de Nueva York, GitHub Actions descarga los datos y publica en GitHub Pages el precio del último cierre y una **lectura provisional** de la semana en curso. La **lectura oficial** es la del cierre del viernes, que es la que usa el backtest. No hay que tocar nada a mano.
 
 | Componente | Fuente | Regla (fijada antes de ver resultados) |
 |---|---|---|

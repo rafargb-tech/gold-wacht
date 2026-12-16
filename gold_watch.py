@@ -244,7 +244,7 @@ def backtest(pos, ret, cash):
 
 
 # ───────────────────────── salida ─────────────────────────
-VERSION = "1.2"
+VERSION = "1.3"
 
 # Marca SoyRGB: negro + naranja→rojo. Datos: verde a favor / rojo en contra (validado CVD) + forma (▲▼●).
 BG, PANEL, LINEA = "#0D0D0F", "#16161A", "#2A2A30"
@@ -356,6 +356,10 @@ AYUDA = {
     "flujos_etf": "Toneladas de oro en los ETFs GLD y GLDM de SPDR (GLDM desde 2018), cambio en 13 semanas con 1 semana de retraso. Entradas, a favor; salidas, en contra. No es el total mundial de ETFs, que solo publica el WGC.",
     "bancos_c": "Compras de oro declaradas al FMI por los bancos centrales (2 meses de retraso). Suma de 6 meses frente a "
                 "su media de 5 años. Ojo: desde 2022 solo se declara un tercio de lo que estima el WGC.",
+    "oficial": "Media de los 6 componentes, de −1 a +1, al último cierre semanal (viernes): por encima de 0, viento a "
+               "favor; por debajo, en contra. Es la lectura que usa el backtest. Contexto: no predice la rentabilidad del oro.",
+    "provisional": "Lectura provisional: las mismas reglas con los datos disponibles hoy (precio del último cierre diario). "
+                   "Puede cambiar hasta el cierre del viernes, cuando pasa a ser la oficial. El COT y el FMI no cambian a diario.",
     "regimen": "Regresión de 104 semanas: rentabilidad semanal del oro frente a cambios del tipo real y del dólar. "
                "R² = cuánto explican juntos (0 a 1). t = fuerza de cada efecto; por debajo de −2 es significativo.",
     "brecha": "Cuánto se separa el oro (deflactado por IPC) de lo que justificarían tipo real y dólar según el modelo "
@@ -393,15 +397,26 @@ def viento(v):
     return ("▲ a favor", FAVOR) if v > 0 else ("▼ en contra", CONTRA) if v < 0 else ("● neutral", NEUTRO)
 
 
-def html(s, det, bt, estado_fuentes, fecha_dato):
+def html(s, det, bt, estado_fuentes, fecha_dato, prov=None, oro_hoy=None):
     u = s.dropna(subset=["puntuacion"]).iloc[-1]
     d = det.loc[u.name]
     pv, pc = viento(u.puntuacion)
     filas = ""
     for c in ETIQ:
         t, col = viento(u[c])
+        tp, cp = viento(prov[0][c]) if prov is not None else ("—", NEUTRO)
         filas += (f"<tr><td>{ETIQ[c]} {info(c)}</td><td class='num'>{lectura_txt(c, d)}</td>"
-                  f"<td style='color:{col}'>{t}</td></tr>")
+                  f"<td style='color:{col}'>{t}</td><td style='color:{cp}'>{tp}</td></tr>")
+    if prov is not None:
+        pu, pd_ = prov
+        ppv, ppc = viento(pu.puntuacion)
+        card_prov = (f"<div class='card'><div class='lbl'>Provisional · datos al {fecha_dato} {info('provisional')}</div>"
+                     f"<div class='big' style='color:{ppc}'>{es(pu.puntuacion, 2, True)}</div>"
+                     f"<div class='mini' style='color:{ppc}'>{ppv}</div></div>")
+    else:
+        card_prov = (f"<div class='card'><div class='lbl'>Provisional {info('provisional')}</div>"
+                     f"<div class='mid' style='color:{SUB}'>= oficial</div><div class='mini'>semana recién cerrada</div></div>")
+    oro_val, oro_fecha = oro_hoy if oro_hoy is not None else (d.oro, u.name.date())
     reg_txt = "manda el tipo real" if d.regimen_t_real < -2 else "el tipo real no explica el oro"
     bt_rows = "".join(
         f"<tr><td>{k}</td><td class='num'>{es(v['cagr_pct'])}%</td><td class='num'>{es(v['max_dd_pct'])}%</td>"
@@ -431,6 +446,7 @@ h1{{font-family:'Space Grotesk',Inter,sans-serif;font-size:28px;margin:0;letter-
 .lbl{{color:var(--sub);font-size:12.5px;display:flex;align-items:center;gap:6px}}
 .big{{font-family:'JetBrains Mono',monospace;font-size:40px;font-weight:600;line-height:1.15}}
 .mid{{font-family:'Space Grotesk',Inter,sans-serif;font-size:26px;font-weight:700;line-height:1.3}}
+.mini{{font-size:13.5px;color:var(--sub);margin-top:2px}}
 h2{{font-family:'Space Grotesk',Inter,sans-serif;font-size:19px;margin:30px 0 8px;display:flex;align-items:center;gap:8px}}
 table{{border-collapse:collapse;width:100%;font-size:14.5px;background:var(--panel);border:1px solid var(--linea);border-radius:12px;overflow:visible}}
 td,th{{border-bottom:1px solid var(--linea);padding:9px 12px;text-align:left}} tr:last-child td{{border-bottom:0}}
@@ -448,13 +464,13 @@ footer{{margin-top:30px;padding-top:14px;border-top:1px solid var(--linea);displ
 footer img{{width:26px;height:26px}}
 </style></head><body><div class="franja"></div><div class="wrap">
 <header><img src="logo.png" alt="SoyRGB"><h1>Gold Watch</h1><span class="ver">v{VERSION}</span></header>
-<div class="sub">Panel de fase del oro · contexto, no señal de entrada · semana al {u.name.date()} · actualizado {gen}</div>
+<div class="sub">Panel de fase del oro · contexto, no señal de entrada · se actualiza cada día hábil tras el cierre de Nueva York · actualizado {gen}</div>
 <div class="hero">
-<div class="card"><div class="lbl">Puntuación (6 componentes) {info('puntuacion')}</div><div class="big" style="color:{pc}">{es(u.puntuacion, 2, True)}</div></div>
-<div class="card"><div class="lbl">Lectura</div><div class="mid" style="color:{pc}">{pv}</div></div>
-<div class="card"><div class="lbl">Oro</div><div class="mid" style="font-family:'JetBrains Mono',monospace">{es(d.oro, 0)} $/oz</div></div>
+<div class="card"><div class="lbl">Oficial · cierre del {u.name.date()} {info('oficial')}</div><div class="big" style="color:{pc}">{es(u.puntuacion, 2, True)}</div><div class="mini" style="color:{pc}">{pv}</div></div>
+{card_prov}
+<div class="card"><div class="lbl">Oro · cierre del {oro_fecha}</div><div class="mid" style="font-family:'JetBrains Mono',monospace">{es(oro_val, 0)} $/oz</div><div class="mini">{es(100 * (oro_val / d.oro - 1), 1, True)}% desde el viernes</div></div>
 </div>
-<table><tr><th>Componente</th><th>Dato</th><th>Viento</th></tr>{filas}</table>
+<table><tr><th>Componente</th><th>Dato (cierre semanal)</th><th>Oficial</th><th>Hoy (provisional)</th></tr>{filas}</table>
 <h2>Régimen y brecha</h2>
 <table><tr><td>Régimen (104 semanas) {info('regimen')}</td><td class="num">R² {es(d.regimen_r2, 2)} · t dólar {es(d.regimen_t_dolar)} · t tipo real {es(d.regimen_t_real)}</td><td>{reg_txt}</td></tr>
 <tr><td>Brecha frente al modelo 2006-2021 {info('brecha')}</td><td class="num">{es(d.brecha_pct, 0, True)}%</td><td>demanda que la macro no explica</td></tr></table>
@@ -496,9 +512,15 @@ def main():
     piv, estado["FMI"] = cached("fmi", fmi)
 
     w, s, det, ret = calcular(sp, fr, mm, piv)
-    # solo semanas cerradas: la vela del viernes que aún no ha llegado se descarta
     ult_dato = sp.index.max()
-    cerradas = s.index[s.index <= ult_dato + pd.Timedelta(days=0)]
+    oro_hoy = (float(sp.oro.dropna().iloc[-1]), sp.oro.dropna().index[-1].date())
+    # semana en curso (sin cerrar): lectura provisional con los datos de hoy
+    abiertas = s.index[s.index > ult_dato]
+    prov = None
+    if len(abiertas) and pd.notna(s.loc[abiertas[0], "puntuacion"]):
+        prov = (s.loc[abiertas[0]], det.loc[abiertas[0]])
+    # oficial y backtest: solo semanas cerradas
+    cerradas = s.index[s.index <= ult_dato]
     s, det, ret = s.loc[cerradas], det.loc[cerradas], ret.loc[cerradas]
 
     ini = s.dropna(subset=["puntuacion"]).index[0]
@@ -511,8 +533,16 @@ def main():
         bt[nombre], eq = backtest(pos, r_, cash)
         eqs[nombre] = (eq, c)
 
-    graficos(s, det, eqs)
-    u, d = html(s, det, bt, estado, ult_dato.date())
+    # los gráficos solo cambian con cada cierre semanal: no se regeneran a diario (repositorio más ligero)
+    previo = DOCS / "gold_watch.json"
+    try:
+        pj = json.loads(previo.read_text(encoding="utf-8")) if previo.exists() else {}
+    except ValueError:
+        pj = {}
+    pngs = all((DOCS / f).exists() for f in ("lectura.png", "regimen.png", "backtest.png"))
+    if not (pngs and pj.get("semana") == str(s.index[-1].date()) and pj.get("version") == VERSION):
+        graficos(s, det, eqs)
+    u, d = html(s, det, bt, estado, ult_dato.date(), prov, oro_hoy)
     # sin series en bruto de SPDR (sus condiciones prohíben redistribuirlas): solo derivados
     hist = det.drop(columns=["oro", "gld", "gld_toneladas"]).join(s.add_prefix("s_")).loc["2006":]
     hist.round(4).to_csv(DOCS / "historico.csv")
@@ -520,9 +550,14 @@ def main():
            "puntuacion": round(float(u.puntuacion), 3),
            "componentes": {c: (None if pd.isna(u[c]) else int(u[c])) for c in ETIQ},
            "detalle": {k: (None if pd.isna(v) else round(float(v), 4)) for k, v in d.items()},
+           "provisional": None if prov is None else {
+               "datos_al": str(ult_dato.date()), "puntuacion": round(float(prov[0].puntuacion), 3),
+               "componentes": {c: (None if pd.isna(prov[0][c]) else int(prov[0][c])) for c in ETIQ}},
+           "oro_ultimo_cierre": {"fecha": str(oro_hoy[1]), "usd_oz": round(oro_hoy[0], 2)},
            "backtest": bt, "fuentes": estado}
     (DOCS / "gold_watch.json").write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
-    discord(u, d)
+    if datetime.now(timezone.utc).weekday() == 5:   # Discord solo con la lectura oficial del sábado
+        discord(u, d)
     print(json.dumps({k: out[k] for k in ("semana", "puntuacion", "componentes")}, ensure_ascii=False))
     print("backtest:", json.dumps(bt, ensure_ascii=False))
 

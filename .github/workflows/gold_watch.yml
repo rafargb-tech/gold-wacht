@@ -2,7 +2,8 @@ name: Gold Watch semanal
 
 on:
   schedule:
-    - cron: "17 12 * * 6"   # sábados 12:17 UTC (07:17 Cancún): ya están el COT y el cierre del viernes
+    - cron: "17 2 * * 2-6"  # de martes a sábado 02:17 UTC = lunes a viernes 21:17 Cancún, tras el cierre de Nueva York
+    - cron: "17 12 * * 6"   # sábados 12:17 UTC (07:17 Cancún): lectura oficial con el COT y el cierre del viernes
   workflow_dispatch:         # botón "Run workflow" para lanzarlo a mano
 
 permissions:

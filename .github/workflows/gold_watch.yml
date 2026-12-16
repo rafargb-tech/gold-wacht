@@ -30,7 +30,6 @@ jobs:
       - name: Descargar datos y calcular
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}                       # opcional
-          GOLDWATCH_DISCORD_WEBHOOK: ${{ secrets.GOLDWATCH_DISCORD_WEBHOOK }}  # opcional
         run: python gold_watch.py
       - name: Publicar en docs/ (GitHub Pages)
         run: |

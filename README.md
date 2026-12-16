@@ -23,7 +23,6 @@ Además, el panel muestra el **régimen** (qué explica hoy el oro: R² y t del 
 3. **Settings → Actions → General →** *Workflow permissions* → **Read and write permissions** → Save.
 4. Opcional, en **Settings → Secrets and variables → Actions**:
    - `FRED_API_KEY`: usa la API oficial de FRED, que da menos fallos desde servidores. Puedes reutilizar la del Market Tracker.
-   - `GOLDWATCH_DISCORD_WEBHOOK`: si quieres el resumen semanal en un canal de Discord.
 5. **Actions → Gold Watch semanal → Run workflow** para la primera ejecución. A partir de ahí corre solo cada sábado a las 07:17 de Cancún.
 
 ## Robustez

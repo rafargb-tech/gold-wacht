@@ -487,20 +487,6 @@ footer img{{width:26px;height:26px}}
     return u, d
 
 
-def discord(u, d):
-    url = os.environ.get("GOLDWATCH_DISCORD_WEBHOOK")
-    if not url:
-        return
-    lin = "\n".join(f"{ETIQ[c]}: {viento(u[c])[0]} ({lectura_txt(c, d)})" for c in ETIQ)
-    msg = (f"**Gold Watch v{VERSION} · semana al {u.name.date()}**\nPuntuación: **{es(u.puntuacion, 2, True)}** ({viento(u.puntuacion)[0]})\n{lin}\n"
-           f"Régimen: R² {es(d.regimen_r2, 2)} · t dólar {es(d.regimen_t_dolar)} · t real {es(d.regimen_t_real)} · Brecha {es(d.brecha_pct, 0, True)}%\n"
-           f"_Contexto, no señal de entrada._")
-    try:
-        requests.post(url, json={"content": msg}, timeout=30).raise_for_status()
-    except Exception as e:  # noqa: BLE001
-        print(f"[aviso] Discord: {e}")
-
-
 def main():
     estado = {}
     sp, estado["SPDR"] = cached("spdr", spdr)
@@ -556,8 +542,6 @@ def main():
            "oro_ultimo_cierre": {"fecha": str(oro_hoy[1]), "usd_oz": round(oro_hoy[0], 2)},
            "backtest": bt, "fuentes": estado}
     (DOCS / "gold_watch.json").write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
-    if datetime.now(timezone.utc).weekday() == 5:   # Discord solo con la lectura oficial del sábado
-        discord(u, d)
     print(json.dumps({k: out[k] for k in ("semana", "puntuacion", "componentes")}, ensure_ascii=False))
     print("backtest:", json.dumps(bt, ensure_ascii=False))
 

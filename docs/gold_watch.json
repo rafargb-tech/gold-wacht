@@ -1,7 +1,7 @@
 {
   "version": "1.3",
   "semana": "2026-12-11",
-  "generado": "2026-12-16T16:48:40+00:00",
+  "generado": "2026-12-17T08:26:44+00:00",
   "puntuacion": -0.333,
   "componentes": {
     "tendencia": -1,
@@ -30,7 +30,7 @@
     "brecha_pct": 311.0651
   },
   "provisional": {
-    "datos_al": "2026-12-15",
+    "datos_al": "2026-12-16",
     "puntuacion": -0.333,
     "componentes": {
       "tendencia": -1,
@@ -42,8 +42,8 @@
     }
   },
   "oro_ultimo_cierre": {
-    "fecha": "2026-12-15",
-    "usd_oz": 3702.34
+    "fecha": "2026-12-16",
+    "usd_oz": 3658.3
   },
   "backtest": {
     "Comprar y mantener": {

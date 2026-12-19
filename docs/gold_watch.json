@@ -1,7 +1,7 @@
 {
   "version": "1.3",
   "semana": "2026-12-11",
-  "generado": "2026-12-18T08:14:12+00:00",
+  "generado": "2026-12-19T07:58:25+00:00",
   "puntuacion": -0.333,
   "componentes": {
     "tendencia": -1,
@@ -23,7 +23,7 @@
     "mm_pct_oi": 28.0408,
     "gld_toneladas": 1274.12,
     "gld_ton_13s": -4.1,
-    "bc_declarado_6m_t": 353.5053,
+    "bc_declarado_6m_t": 356.3699,
     "regimen_r2": 0.1637,
     "regimen_t_real": -0.3206,
     "regimen_t_dolar": -4.4184,
@@ -79,10 +79,10 @@
   },
   "fuentes": {
     "SPDR": "ok",
-    "DFII10": "ok",
-    "DTWEXBGS": "ok",
-    "CPIAUCSL": "ok",
-    "DTB3": "ok",
+    "DFII10": "caché",
+    "DTWEXBGS": "caché",
+    "CPIAUCSL": "caché",
+    "DTB3": "caché",
     "CFTC": "ok",
     "FMI": "ok"
   }

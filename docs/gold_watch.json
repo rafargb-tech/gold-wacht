@@ -1,7 +1,7 @@
 {
   "version": "1.3",
   "semana": "2026-12-25",
-  "generado": "2026-12-26T17:40:54+00:00",
+  "generado": "2026-12-29T09:32:30+00:00",
   "puntuacion": -0.333,
   "componentes": {
     "tendencia": -1,
@@ -16,23 +16,34 @@
     "gld": 332.44,
     "vs_media40_pct": -14.3026,
     "dolar_13s_pct": 5.3271,
-    "tipo_real": 2.86,
-    "tipo_real_13s_pp": 0.03,
-    "t_beta_real_bt": -0.3197,
+    "tipo_real": 2.87,
+    "tipo_real_13s_pp": 0.04,
+    "t_beta_real_bt": -0.3213,
     "z_cot": -0.11,
     "mm_pct_oi": 28.499,
     "gld_toneladas": 1279.3,
     "gld_ton_13s": -6.79,
     "bc_declarado_6m_t": 356.3699,
-    "regimen_r2": 0.1656,
-    "regimen_t_real": -0.3353,
-    "regimen_t_dolar": -4.4524,
-    "brecha_pct": 309.9337
+    "regimen_r2": 0.1638,
+    "regimen_t_real": -0.3459,
+    "regimen_t_dolar": -4.4235,
+    "brecha_pct": 309.9027
   },
-  "provisional": null,
+  "provisional": {
+    "datos_al": "2026-12-28",
+    "puntuacion": -0.333,
+    "componentes": {
+      "tendencia": -1,
+      "dolar": -1,
+      "tipo_real": 0,
+      "posicion": 0,
+      "flujos_etf": -1,
+      "bancos_c": 1
+    }
+  },
   "oro_ultimo_cierre": {
-    "fecha": "2026-12-24",
-    "usd_oz": 3629.68
+    "fecha": "2026-12-28",
+    "usd_oz": 3592.5
   },
   "backtest": {
     "Comprar y mantener": {
